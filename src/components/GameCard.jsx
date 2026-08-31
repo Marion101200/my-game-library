@@ -1,6 +1,6 @@
 function GameCard({ game }) {
   return (
-    <article className="overflow-hidden rounded-xl border border-gray-700 bg-gray-800">
+    <article className="overflow-hidden rounded-xl border border-gray-700 bg-gray-800 transition hover:-translate-y-1 hover:border-gray-500">
       <div className="aspect-video bg-gray-700">
         {game.image && (
           <img
@@ -12,11 +12,15 @@ function GameCard({ game }) {
       </div>
 
       <div className="p-4">
-        <h2 className="text-lg font-bold">{game.title}</h2>
+        <h2 className="text-lg font-bold text-white">
+          {game.title}
+        </h2>
 
-        <p className="mt-1 text-sm text-gray-400">
-          {game.genre}
-        </p>
+        {game.genre && (
+          <p className="mt-2 text-sm text-gray-400">
+            {game.genre}
+          </p>
+        )}
       </div>
     </article>
   )
