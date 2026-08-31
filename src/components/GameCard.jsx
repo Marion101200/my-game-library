@@ -1,25 +1,28 @@
 
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   addToLibrary,
   getLibrary,
+  updateGameRating,
   updateGameStatus,
 } from '../services/libraryService'
-import { useState } from 'react'
 
 function GameCard({ game }) {
   const [libraryGame, setLibraryGame] = useState(() => {
     const library = getLibrary()
 
-    return library.find(
-      (item) => String(item.id) === String(game.id)
-    ) || null
+    return (
+      library.find(
+        (item) => String(item.id) === String(game.id)
+      ) || null
+    )
   })
 
   function handleAdd(status) {
-    const updatedGame = addToLibrary(game, status)
+    const updatedLibrary = addToLibrary(game, status)
 
-    const savedGame = updatedGame.find(
+    const savedGame = updatedLibrary.find(
       (item) => String(item.id) === String(game.id)
     )
 
@@ -33,6 +36,24 @@ function GameCard({ game }) {
       game.id,
       newStatus
     )
+
+    const savedGame = updatedLibrary.find(
+      (item) => String(item.id) === String(game.id)
+    )
+
+    setLibraryGame(savedGame)
+  }
+
+  function handleRating(rating) {
+    let updatedLibrary
+
+    if (!libraryGame) {
+      updatedLibrary = addToLibrary(game, 'À jouer')
+    } else {
+      updatedLibrary = getLibrary()
+    }
+
+    updatedLibrary = updateGameRating(game.id, rating)
 
     const savedGame = updatedLibrary.find(
       (item) => String(item.id) === String(game.id)
@@ -67,10 +88,37 @@ function GameCard({ game }) {
               {game.genre}
             </p>
           )}
+
+          <p className="mt-3 text-sm text-gray-500">
+            Note RAWG : ⭐ {game.rawgRating || 'N/A'}
+          </p>
         </div>
       </Link>
 
       <div className="px-4 pb-4">
+        <div className="mb-4">
+          <p className="mb-2 text-sm text-gray-400">
+            Ma note
+          </p>
+
+          <div className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                onClick={() => handleRating(star)}
+                className={`text-2xl transition hover:scale-110 ${
+                  libraryGame?.rating >= star
+                    ? 'text-yellow-400'
+                    : 'text-gray-600'
+                }`}
+                title={`Noter ${star}/5`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+        </div>
+
         {!libraryGame ? (
           <div className="flex gap-2">
             <button
@@ -110,4 +158,3 @@ function GameCard({ game }) {
 }
 
 export default GameCard
-

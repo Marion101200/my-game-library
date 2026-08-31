@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getGameById } from '../services/gameService'
@@ -5,6 +6,7 @@ import {
   addToLibrary,
   getLibrary,
   removeFromLibrary,
+  updateGameRating,
   updateGameStatus,
 } from '../services/libraryService'
 
@@ -16,6 +18,7 @@ function GameDetails() {
   const [error, setError] = useState(null)
   const [isInLibrary, setIsInLibrary] = useState(false)
   const [status, setStatus] = useState('À jouer')
+  const [myRating, setMyRating] = useState(null)
 
   useEffect(() => {
     async function loadGame() {
@@ -28,16 +31,18 @@ function GameDetails() {
 
         const library = getLibrary()
 
-        const savedGame = library.find(
+        const libraryGame = library.find(
           (item) => String(item.id) === String(data.id)
         )
 
-        if (savedGame) {
+        if (libraryGame) {
           setIsInLibrary(true)
-          setStatus(savedGame.status)
+          setStatus(libraryGame.status)
+          setMyRating(libraryGame.rating || null)
         } else {
           setIsInLibrary(false)
           setStatus('À jouer')
+          setMyRating(null)
         }
       } catch (error) {
         setError(error.message)
@@ -49,23 +54,43 @@ function GameDetails() {
     loadGame()
   }, [id])
 
-  function handleAddToLibrary() {
-    addToLibrary(game)
+  function handleAdd(statusToAdd = 'À jouer') {
+    const updatedLibrary = addToLibrary(game, statusToAdd)
+
+    const libraryGame = updatedLibrary.find(
+      (item) => String(item.id) === String(game.id)
+    )
+
     setIsInLibrary(true)
-    setStatus('À jouer')
+    setStatus(libraryGame.status)
+    setMyRating(libraryGame.rating)
   }
 
-  function handleRemoveFromLibrary() {
+  function handleRemove() {
     removeFromLibrary(game.id)
+
     setIsInLibrary(false)
+    setMyRating(null)
     setStatus('À jouer')
   }
 
   function handleStatusChange(event) {
     const newStatus = event.target.value
 
-    setStatus(newStatus)
     updateGameStatus(game.id, newStatus)
+
+    setStatus(newStatus)
+  }
+
+  function handleRating(rating) {
+    if (!isInLibrary) {
+      addToLibrary(game, 'À jouer')
+      setIsInLibrary(true)
+      setStatus('À jouer')
+    }
+
+    updateGameRating(game.id, rating)
+    setMyRating(rating)
   }
 
   if (loading) {
@@ -101,40 +126,74 @@ function GameDetails() {
           </h1>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            {isInLibrary ? (
-              <button
-                onClick={handleRemoveFromLibrary}
-                className="rounded-lg border border-red-500 px-5 py-3 font-semibold text-red-400 transition hover:bg-red-500 hover:text-white"
-              >
-                Retirer de ma bibliothèque
-              </button>
+            {!isInLibrary ? (
+              <>
+                <button
+                  onClick={() => handleAdd('À jouer')}
+                  className="rounded-lg bg-white px-5 py-3 font-semibold text-gray-900 transition hover:bg-gray-200"
+                >
+                  + Ajouter à ma bibliothèque
+                </button>
+
+                <button
+                  onClick={() => handleAdd('Terminé')}
+                  className="rounded-lg border border-gray-600 px-5 py-3 font-semibold text-gray-300 transition hover:bg-gray-700"
+                >
+                  ✓ Terminé
+                </button>
+              </>
             ) : (
-              <button
-                onClick={handleAddToLibrary}
-                className="rounded-lg bg-white px-5 py-3 font-semibold text-gray-900 transition hover:bg-gray-200"
-              >
-                + Ajouter à ma bibliothèque
-              </button>
+              <>
+                <select
+                  value={status}
+                  onChange={handleStatusChange}
+                  className="rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-white outline-none"
+                >
+                  <option value="À jouer">🕐 À jouer</option>
+                  <option value="En cours">🎮 En cours</option>
+                  <option value="Terminé">✅ Terminé</option>
+                </select>
+
+                <button
+                  onClick={handleRemove}
+                  className="rounded-lg border border-red-500 px-5 py-3 font-semibold text-red-400 transition hover:bg-red-500 hover:text-white"
+                >
+                  Retirer de ma bibliothèque
+                </button>
+              </>
             )}
           </div>
 
-          {isInLibrary && (
-            <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-gray-400">
-                Statut du jeu
-              </label>
+          <div className="mt-8 rounded-xl border border-gray-700 bg-gray-900 p-5">
+            <p className="text-sm text-gray-500">
+              Note RAWG
+            </p>
 
-              <select
-                value={status}
-                onChange={handleStatusChange}
-                className="rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-white outline-none focus:border-gray-500"
-              >
-                <option value="À jouer">🕐 À jouer</option>
-                <option value="En cours">🎮 En cours</option>
-                <option value="Terminé">✅ Terminé</option>
-              </select>
+            <p className="mt-1 text-lg font-semibold text-white">
+              ⭐ {game.rating || 'N/A'} / 5
+            </p>
+
+            <p className="mt-5 text-sm text-gray-500">
+              Ma note
+            </p>
+
+            <div className="mt-2 flex gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={() => handleRating(star)}
+                  className={`text-3xl transition hover:scale-110 ${
+                    myRating >= star
+                      ? 'text-yellow-400'
+                      : 'text-gray-600'
+                  }`}
+                  title={`Noter ${star}/5`}
+                >
+                  ★
+                </button>
+              ))}
             </div>
-          )}
+          </div>
 
           {game.description_raw && (
             <p className="mt-6 max-w-4xl leading-7 text-gray-300">
@@ -144,21 +203,20 @@ function GameDetails() {
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <p className="text-sm text-gray-500">Note</p>
-              <p className="text-lg font-semibold text-white">
-                ⭐ {game.rating || 'N/A'}
+              <p className="text-sm text-gray-500">
+                Sortie
               </p>
-            </div>
 
-            <div>
-              <p className="text-sm text-gray-500">Sortie</p>
               <p className="text-lg font-semibold text-white">
                 {game.released || 'N/A'}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Genres</p>
+              <p className="text-sm text-gray-500">
+                Genres
+              </p>
+
               <p className="text-lg font-semibold text-white">
                 {game.genres
                   ?.map((genre) => genre.name)
@@ -167,9 +225,24 @@ function GameDetails() {
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Metacritic</p>
+              <p className="text-sm text-gray-500">
+                Metacritic
+              </p>
+
               <p className="text-lg font-semibold text-white">
                 {game.metacritic || 'N/A'}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-500">
+                Plateformes
+              </p>
+
+              <p className="text-lg font-semibold text-white">
+                {game.platforms
+                  ?.map((platform) => platform.platform.name)
+                  .join(', ') || 'N/A'}
               </p>
             </div>
           </div>

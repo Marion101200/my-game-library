@@ -28,6 +28,7 @@ export function addToLibrary(game, status = 'À jouer') {
         ?.map((genre) => genre.name)
         .join(', '),
     status: status,
+    rating: null,
     favorite: false,
   }
 
@@ -73,3 +74,19 @@ export function updateGameStatus(id, status) {
   return updatedLibrary
 }
 
+export function updateGameRating(id, rating) {
+  const library = getLibrary()
+
+  const updatedLibrary = library.map((game) =>
+    String(game.id) === String(id)
+      ? { ...game, rating }
+      : game
+  )
+
+  localStorage.setItem(
+    LIBRARY_KEY,
+    JSON.stringify(updatedLibrary)
+  )
+
+  return updatedLibrary
+}
