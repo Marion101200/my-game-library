@@ -69,16 +69,17 @@ function Home() {
       {!loading && !error && games.length > 0 && (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {games.map((game) => (
-            <GameCard
-              key={game.id}
-              game={{
-                title: game.name,
-                image: game.background_image,
-                genre: game.genres
-                  ?.map((genre) => genre.name)
-                  .join(', '),
-              }}
-            />
+<GameCard
+  key={game.id}
+  game={{
+    id: game.id,
+    title: game.name,
+    image: game.background_image,
+    genre: game.genres
+      ?.map((genre) => genre.name)
+      .join(', '),
+  }}
+/>
           ))}
         </div>
       )}

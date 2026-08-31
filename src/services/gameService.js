@@ -21,3 +21,15 @@ export async function getGames(search = '') {
 
   return response.json()
 }
+
+export async function getGameById(id) {
+  const response = await fetch(
+    `${API_URL}/games/${id}?key=${API_KEY}`
+  )
+
+  if (!response.ok) {
+    throw new Error('Impossible de récupérer les informations du jeu')
+  }
+
+  return response.json()
+}
