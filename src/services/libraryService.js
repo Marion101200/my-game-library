@@ -7,11 +7,11 @@ export function getLibrary() {
   return library ? JSON.parse(library) : []
 }
 
-export function addToLibrary(game) {
+export function addToLibrary(game, status = 'À jouer') {
   const library = getLibrary()
 
   const alreadyExists = library.some(
-    (item) => item.id === game.id
+    (item) => String(item.id) === String(game.id)
   )
 
   if (alreadyExists) {
@@ -20,12 +20,14 @@ export function addToLibrary(game) {
 
   const newGame = {
     id: game.id,
-    title: game.name,
-    image: game.background_image,
-    genre: game.genres
-      ?.map((genre) => genre.name)
-      .join(', '),
-    status: 'À jouer',
+    title: game.title || game.name,
+    image: game.image || game.background_image,
+    genre:
+      game.genre ||
+      game.genres
+        ?.map((genre) => genre.name)
+        .join(', '),
+    status: status,
     favorite: false,
   }
 
@@ -70,3 +72,4 @@ export function updateGameStatus(id, status) {
 
   return updatedLibrary
 }
+
